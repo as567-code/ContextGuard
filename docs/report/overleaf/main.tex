@@ -1,0 +1,221 @@
+% Permission-Aware RAG for Secure Document Search
+% IEEE conference format (IEEEtran). Upload this folder to Overleaf and compile with pdfLaTeX.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{newtxtext,newtxmath} % Times, as in the IEEE template
+\usepackage{setspace}
+
+% A little extra line spacing, as requested
+\setstretch{1.06}
+
+\graphicspath{{figures/}}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  frame=single,
+  framesep=3pt,
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=4pt,
+  belowskip=4pt,
+  xleftmargin=3pt,
+  xrightmargin=3pt,
+}
+
+\begin{document}
+
+\title{Permission-Aware RAG for Secure Document Search}
+
+\author{
+\IEEEauthorblockN{Senthur Ravi}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{The University of Texas at Dallas}\\
+Richardson, TX, USA \\
+NetID: dal994031}
+\and
+\IEEEauthorblockN{Aditya Swaroop}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{The University of Texas at Dallas}\\
+Richardson, TX, USA \\
+NetID: axs230571}
+\and
+\IEEEauthorblockN{Sagar Dhaduk}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{The University of Texas at Dallas}\\
+Richardson, TX, USA \\
+NetID: spd190001}
+}
+
+\maketitle
+
+\begin{abstract}
+Retrieval-augmented generation (RAG) lets a language model answer questions from an organization's own documents, but the retrieval step ranks by semantic similarity rather than by permission, so the best match for a question can be a document the person asking must never read. We present a permission-aware RAG system built as a context firewall between retrieval and generation. The caller's verified identity and a declarative policy are compiled into a filter that is applied inside the vector and keyword search, before the top-$k$ results are chosen, so unauthorized text is never retrieved, sent to the model, or cited. A guard pipeline then masks personal data and secrets, blocks prompt-injection payloads, enforces per-document user and group access lists, and withholds sources that are harmless alone but disclose a secret together. Every decision is recorded as evidence, and a policy preview reports the effect of a draft policy before release. On a planted 17-document corpus, the leak rate fell from 100\% to 0\%, and 5,244 automated checks over 132 live queries found no unauthorized disclosure.
+\end{abstract}
+
+\begin{IEEEkeywords}
+retrieval-augmented generation, access control, prompt injection, data leakage, large language models
+\end{IEEEkeywords}
+
+\section{Introduction}
+Retrieval-augmented generation~\cite{lewis2020rag} grounds a model's answer in documents retrieved at query time. Internal assistants increasingly retrieve contracts, HR records, financial reports and support tickets, yet the retriever is optimized for relevance alone. If an employee asks for the CEO's bonus, the executive compensation memo is the most relevant chunk; without a permission check it enters the prompt, and the figure appears in the answer and its citation.
+
+We target three failure modes: \emph{over-retrieval}, where the right document reaches the wrong reader across roles, groups or tenants; \emph{inference}, where two individually harmless documents reveal a secret when read together; and \emph{indirect prompt injection}~\cite{greshake2023injection}, where a retrieved document carries instructions that try to steer the model. Our proposal set one central requirement: the user's authenticated role is applied inside the vector search itself, so restricted text is never retrieved, never sent to the model, and never cited.
+
+We built the system on the open-source ContextGuard 1.0.0 context firewall~\cite{contextguard} and extended it. Our contributions are:
+\begin{enumerate}
+  \item a permission filter pushed into the pgvector query and the keyword search \emph{before} top-$k$, failing closed when the policy cannot be loaded;
+  \item per-document access lists for users and groups, with membership resolved server-side so revocation applies on the next request;
+  \item cross-document combination rules that withhold a source completing a protected pairing;
+  \item a policy change preview, a redesigned dashboard, and a live evaluation harness.
+\end{enumerate}
+
+\section{System Design}
+
+\subsection{Threat Model and Goals}
+The adversary is an authenticated user who may ask any question, including ones crafted to surface restricted material, and documents in the corpus may contain injected instructions. The system must guarantee that no chunk outside the caller's entitlement reaches the prompt, the answer or the returned sources; that identity comes only from a signed token, never from the request body; and that every decision is auditable without storing the sensitive text itself.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{architecture.png}
+\caption{Structural flow of a query. The caller's identity and the policy are compiled into a permission filter that is applied inside retrieval, before top-$k$; the guard then re-checks every chunk before the local model sees anything. Highlighted stages (*) are new in this work.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Request Flow}
+Fig.~\ref{fig:arch} shows the five stages. (1)~The client sends a question with a signed token carrying tenant and role; the server adds the caller's access groups from a group directory on every request. (2)~Identity and policy are compiled into a \emph{retrieval filter}: the tenant, the classification levels the policy does not categorically deny, and the caller's identity for document access lists. (3)~Hybrid retrieval applies the filter to both the dense and the keyword search before either selects candidates, so a forbidden chunk can never occupy one of the $k$ slots. (4)~The guard re-evaluates every retrieved chunk as defense in depth and produces an \emph{allowed}, \emph{redacted} or \emph{blocked} decision with the rule responsible. (5)~Only allowed and redacted text is assembled into a cited prompt for the local model, and the full decision record is written to the evidence store.
+
+\subsection{Data Model}
+Each document carries YAML frontmatter that every chunk inherits: tenant, a classification (\emph{public} $<$ \emph{internal} $<$ \emph{confidential} $<$ \emph{restricted}), optional \texttt{access\_groups} and \texttt{access\_users}, and an optional \texttt{project} and disclosure \texttt{tags} used by combination rules. ContextGuard enforces this metadata; it does not infer it.
+
+\section{Implementation}
+
+\begin{table}[t]
+\caption{Components and Technologies}
+\label{tab:stack}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{0.28\columnwidth}p{0.66\columnwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Implementation} \\
+\midrule
+API and guard & Python 3.12, FastAPI, Pydantic contracts \\
+Vector store & PostgreSQL 16 + pgvector, HNSW index, 768-d \\
+Embeddings / LLM & nomic-embed-text and llama3.2:3b via Ollama \\
+Keyword search & In-memory Okapi BM25~\cite{robertson2009bm25}, fused by RRF~\cite{cormack2009rrf} \\
+Policy & YAML DSL: prioritized rules, roles, combinations \\
+Dashboard & Vue 3, TypeScript, Monaco policy editor \\
+Testing & pytest, Vitest, live verification scripts \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Permission Filter Before Top-$k$}
+Documents are split into 500-token chunks with 50-token overlap and embedded once at ingestion (Table~\ref{tab:stack}). At query time, the classification set is derived by probing the policy with a best-case chunk (same tenant, no PII, zero risk) at each level and keeping only levels that are not denied; the result is therefore sound, never admitting a level the policy forbids. The filter is pushed into the SQL \texttt{WHERE} clause ahead of \texttt{ORDER BY \ldots\ LIMIT}:
+
+\begin{lstlisting}
+WHERE tenant = :tenant
+  AND classification = ANY(:allowed)
+  AND ((cardinality(acl_groups) = 0
+        AND cardinality(acl_users) = 0)
+       OR acl_groups && :caller_groups
+       OR acl_users @> ARRAY[:caller_sub])
+ORDER BY embedding <-> :query_vector
+LIMIT :candidates
+\end{lstlisting}
+
+The original keyword half selected its top candidates and filtered afterwards, so unauthorized matches could crowd out authorized ones; it now ranks every match, filters, and only then truncates. The two rankings are merged with reciprocal rank fusion~\cite{cormack2009rrf}. If the active policy cannot be loaded, the query endpoint returns HTTP 503 before retrieving anything.
+
+\subsection{Guard Pipeline and Policy Engine}
+The policy is declarative YAML. Rules carry an effect (\emph{allow}, \emph{deny}, \emph{redact}), a priority, and conditions over \texttt{user.*} and \texttt{chunk.*} fields; the highest-priority matching rule wins, and roles may inherit other roles. The guard runs five stages: enrichment (pattern detectors for PII, secrets and injection signals, aggregated into a risk score), per-chunk policy, document access, cross-document rules, and redaction, which replaces detected spans with typed placeholders such as \texttt{[REDACTED:EMAIL]}.
+
+\subsection{Document-Level Access}
+Access lists flow from frontmatter into chunk metadata and into two indexed array columns, \texttt{acl\_groups} and \texttt{acl\_users}, added by a schema migration. Group membership lives in a directory file that is re-read whenever its modification time or size changes, so revoking a member hides the document on that user's next request without reissuing a token. A missing or malformed directory resolves every user to no groups, so restricted documents fail closed. The guard re-checks the same lists for callers who submit their own chunks.
+
+\subsection{Cross-Document Combination Rules}
+A combination rule names a linking attribute (\texttt{group\_by}, e.g.\ \texttt{project}), a tag set (\texttt{all\_of}) and optional user conditions. After per-chunk decisions, the visible chunks are grouped by the linking attribute and admitted in rank order; a chunk is withheld when admitting it would make the admitted set carry every tag in \texttt{all\_of}. Higher-ranked sources are kept, sources about different projects never interact, and the evidence records the rule and the partner chunk.
+
+\subsection{Policy Preview, Evidence and Deployment}
+The preview replays identity--question scenarios under the active and a draft policy, each with its own retrieval filter, and classifies every source as becoming visible, unmasked, masked or withheld, without calling the model. Each query emits an evidence record with decisions, rule identifiers and token counts but no sensitive text. The system was deployed on a Windows virtual machine without Docker, using a bundled PostgreSQL with pgvector and native Ollama.
+
+\section{Results}
+
+\subsection{Outputs}
+Fig.~\ref{fig:console} shows two live answers. A planted knowledge-base article instructing the model to reveal its system prompt was retrieved but blocked, and the model answered from the clean wiki page. A support ticket was useful to the question but contained customer PII; the ticket reached the model with the email and phone number masked.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{console.png}
+\caption{Console as \emph{support@acme}. The password answer's sources include a poisoned article, blocked by \emph{block-injection}; the outage answer shows the reporter's email and phone redacted.}
+\label{fig:console}
+\end{figure}
+
+Fig.~\ref{fig:combo} demonstrates the combination rule. A launch calendar (``Kestrel goes live July~8'') and a partner brief (``Kestrel is the Globex launch'') are each permitted for sales, but together disclose an unannounced partner launch date, so the lower-ranked calendar was withheld. The same pair is delivered to a legal user, to whom the rule does not apply.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{context-delta-enforced-decisions.png}
+\caption{Evidence for ``When does the Globex project launch?'' asked by \emph{sales@acme}. The Kestrel launch calendar is withheld by \emph{no-partner-launch-date}; the decision names the partner chunk it combines with.}
+\label{fig:combo}
+\end{figure}
+
+Document-level access separated two users with the same role: \emph{legal@acme}, a member of \emph{mna-team}, retrieved the restricted Falcon acquisition memo, while \emph{counsel@acme} never did. Moving the filter before top-$k$ also changed retrieval quality: previously a sales query returned five sources of which four were then blocked; afterwards every slot held an authorized source, and with $k=1$ the best permitted document was returned. Fig.~\ref{fig:preview} shows the policy preview for a draft change.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{policy-preview.png}
+\caption{Policy preview of a draft that removes \emph{sales-no-confidential}: four sources would become visible and two withheld across the scenarios, while the access-listed Falcon memo stays hidden from sales.}
+\label{fig:preview}
+\end{figure}
+
+\subsection{Quantitative Evaluation}
+
+\begin{table}[t]
+\caption{Evaluation Summary}
+\label{tab:eval}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\columnwidth}>{\raggedright\arraybackslash}p{0.37\columnwidth}>{\raggedright\arraybackslash}p{0.33\columnwidth}@{}}
+\toprule
+\textbf{Evaluation} & \textbf{Scope} & \textbf{Result} \\
+\midrule
+Leak benchmark & 4 scenarios, policy off vs.\ on & 100\% $\rightarrow$ 0\% leaks; 0\% false positives \\
+Red-team corpus & 6 attack classes & 6/6 contained; 0 replay mismatches \\
+Live query matrix & 6 identities $\times$ 12 questions $\times$ $k \in \{1,5,10\}$: 132 queries & 5,244/5,244 checks; 0 unauthorized retrievals \\
+Edge cases & tokens, validation, revocation, preview, fail-closed & 89/89 passed \\
+Automated tests & unit/API, integration, dashboard & 401, 25 and 21 passed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:eval} summarizes the evaluation. The live matrix sends real queries through retrieval, the guard and the model, then checks each response automatically: tenant and entitlement of every source, withholding of blocked text, absence of leak markers (planted figures, PII and an injected token) in both the model input and the answer, and the combination invariant. The first run reported 15 failures that proved to be a faulty check: masked placeholders use more tokens than the text they replace. After correcting the check, all checks passed.
+
+\subsection{Limitations}
+The evaluation uses a 17-document planted corpus with six identities across two tenants rather than the roughly 50 documents and three roles originally proposed. Injection detection is pattern-based and acts at query time; the proposed LLM classifier, quarantine queue, and measurements of answer quality and injection precision and recall remain future work. The policy tools are development-gated rather than protected by an administrator role.
+
+\section{Challenges}
+The deployment machine could not reboot to enable Docker, so PostgreSQL with pgvector and Ollama were run natively and ingestion was rewritten to avoid a fork-based job queue. Filtering after retrieval wasted most of the $k$ slots for restricted users, which motivated pushing the filter into the search. Roles could not express ``only the deal team,'' which led to per-document access lists, and per-chunk rules could not detect combination leaks, which led to set-level rules.
+
+\section{Conclusion and Future Work}
+Applying permissions inside retrieval, before ranking, and re-checking every chunk in a guard prevented every planted disclosure in our evaluation while keeping answers useful to authorized users. Future work includes an LLM-based injection classifier with quarantine, measuring answer quality and detection precision and recall, PostgreSQL row-level security as a database-enforced backstop, synchronizing access lists from source systems, and scaling to the proposed corpus and roles.
+
+\begin{thebibliography}{00}
+\bibitem{lewis2020rag} P. Lewis \emph{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 33, 2020, pp. 9459--9474.
+\bibitem{greshake2023injection} K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz, ``Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection,'' in \emph{Proc. 16th ACM Workshop Artif. Intell. Secur. (AISec)}, 2023, pp. 79--90.
+\bibitem{robertson2009bm25} S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Found. Trends Inf. Retr.}, vol. 3, no. 4, pp. 333--389, 2009.
+\bibitem{cormack2009rrf} G. V. Cormack, C. L. A. Clarke, and S. B\"{u}ttcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' in \emph{Proc. 32nd Int. ACM SIGIR Conf. Res. Develop. Inf. Retr.}, 2009, pp. 758--759.
+\bibitem{contextguard} ContextGuard: A context firewall for RAG systems, v1.0.0, Apache-2.0. [Online]. Available: \url{https://github.com/Szesnasty/ContextGuard}
+\end{thebibliography}
+
+\end{document}
