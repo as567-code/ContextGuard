@@ -1,0 +1,44 @@
+# Python
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# uv / pnpm: lockfiles are committed for reproducibility (not ignored)
+
+# JS / Node
+node_modules/
+.pnpm-store/
+.vite/
+*.tsbuildinfo
+
+# Generated web assets (copied from repo-root reports by prebuild)
+apps/web/public/reports/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Data volumes / local stack
+data/**/_local/
+*.log
+
+# Live verification output (scripts/verify_live.py)
+scripts/verify_live_report.json

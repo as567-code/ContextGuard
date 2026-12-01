@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "description": "Who is asking, and under what authority \u2014 the input to policy.",
+  "properties": {
+    "groups": {
+      "default": [],
+      "description": "Access groups the caller belongs to, resolved server-side from the group directory on every request (never asserted by the client). Matched against a document's access list for document-level access control.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Groups",
+      "type": "array"
+    },
+    "labels": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "purpose": {
+      "title": "Purpose",
+      "type": "string"
+    },
+    "role": {
+      "title": "Role",
+      "type": "string"
+    },
+    "sub": {
+      "title": "Sub",
+      "type": "string"
+    },
+    "tenant": {
+      "title": "Tenant",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sub",
+    "tenant",
+    "role",
+    "purpose"
+  ],
+  "title": "UserContext",
+  "type": "object"
+}

@@ -1,0 +1,25 @@
+[project]
+name = "contextguard-eval-harness"
+version = "1.0.0"
+description = "ContextGuard evaluation + red-team harness"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "contextguard-contracts",
+    "contextguard",
+    "contextguard-policy-dsl",
+    "hypothesis>=6",
+    "pyyaml>=6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contextguard_eval_harness"]
+
+[tool.uv.sources]
+contextguard-contracts = { workspace = true }
+contextguard = { workspace = true }
+contextguard-policy-dsl = { workspace = true }

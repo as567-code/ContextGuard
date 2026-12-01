@@ -1,0 +1,1233 @@
+{
+  "components": {
+    "schemas": {
+      "ActivePolicyResponse": {
+        "description": "The policy the API currently enforces.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "policy_yaml": {
+            "title": "Policy Yaml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "policy_yaml"
+        ],
+        "title": "ActivePolicyResponse",
+        "type": "object"
+      },
+      "Chunk": {
+        "additionalProperties": false,
+        "description": "A retrieved unit of context. Enrichment fields stay empty until phase 3.",
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Metadata",
+            "type": "object"
+          },
+          "pii_spans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "title": "Pii Spans",
+            "type": "array"
+          },
+          "risk_signals": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RiskSignal"
+            },
+            "title": "Risk Signals",
+            "type": "array"
+          },
+          "secret_spans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "title": "Secret Spans",
+            "type": "array"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doc_id",
+          "tenant",
+          "text",
+          "classification"
+        ],
+        "title": "Chunk",
+        "type": "object"
+      },
+      "ChunkDecision": {
+        "additionalProperties": false,
+        "description": "The guard's verdict for one chunk, with auditable reasons.",
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "policies_triggered": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Policies Triggered",
+            "type": "array"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "outcome"
+        ],
+        "title": "ChunkDecision",
+        "type": "object"
+      },
+      "Classification": {
+        "description": "Sensitivity label attached to a chunk/document, lowest to highest.",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ],
+        "title": "Classification",
+        "type": "string"
+      },
+      "DevIdentity": {
+        "description": "A demo identity the dev minter can issue a token for.",
+        "properties": {
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sub": {
+            "title": "Sub",
+            "type": "string"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "tenant",
+          "role",
+          "purpose"
+        ],
+        "title": "DevIdentity",
+        "type": "object"
+      },
+      "DevModel": {
+        "description": "One chat model installed in the local Ollama, with its disk size.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size_bytes": {
+            "default": 0,
+            "description": "On-disk size in bytes (0 if unknown).",
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DevModel",
+        "type": "object"
+      },
+      "DevModelsResponse": {
+        "description": "The installed chat models and which one the query path is using now.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/DevModel"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "models"
+        ],
+        "title": "DevModelsResponse",
+        "type": "object"
+      },
+      "DevPullModelRequest": {
+        "description": "Which model to download into the local Ollama.",
+        "properties": {
+          "model": {
+            "description": "Ollama model name, e.g. 'qwen2.5:7b'.",
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "DevPullModelRequest",
+        "type": "object"
+      },
+      "DevPullModelResponse": {
+        "description": "Result of a (blocking) model pull.",
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "status"
+        ],
+        "title": "DevPullModelResponse",
+        "type": "object"
+      },
+      "DevSetModelRequest": {
+        "description": "Which installed model the query path should use from now on.",
+        "properties": {
+          "model": {
+            "description": "An installed Ollama model name.",
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "DevSetModelRequest",
+        "type": "object"
+      },
+      "DevSetModelResponse": {
+        "description": "Confirmation that the live chat model was switched.",
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "DevSetModelResponse",
+        "type": "object"
+      },
+      "DevTokenRequest": {
+        "description": "Which demo identity to mint a token for.",
+        "properties": {
+          "sub": {
+            "description": "Demo identity 'sub' from data/users.yaml.",
+            "minLength": 1,
+            "title": "Sub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub"
+        ],
+        "title": "DevTokenRequest",
+        "type": "object"
+      },
+      "DevTokenResponse": {
+        "description": "A freshly minted demo token and the identity it carries.",
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sub": {
+            "title": "Sub",
+            "type": "string"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "sub",
+          "tenant",
+          "role",
+          "purpose",
+          "expires_in"
+        ],
+        "title": "DevTokenResponse",
+        "type": "object"
+      },
+      "GuardRequest": {
+        "additionalProperties": false,
+        "description": "A scan-only request: the query plus the candidate chunks to adjudicate.\n\nIdentity is NOT carried here - it is derived from the verified Bearer token\nat the HTTP boundary (ADR-015). The caller supplies the chunks to guard, so\nthe scan runs without retrieval or a model call (Milestone B3.3).",
+        "properties": {
+          "candidate_chunks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Chunk"
+            },
+            "title": "Candidate Chunks",
+            "type": "array"
+          },
+          "query": {
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "GuardRequest",
+        "type": "object"
+      },
+      "GuardedContext": {
+        "additionalProperties": false,
+        "description": "The result of ``guard()``: what survived, every decision, token deltas.",
+        "properties": {
+          "allowed_chunks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Chunk"
+            },
+            "title": "Allowed Chunks",
+            "type": "array"
+          },
+          "decisions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChunkDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "tokens_after": {
+            "default": 0,
+            "title": "Tokens After",
+            "type": "integer"
+          },
+          "tokens_before": {
+            "default": 0,
+            "title": "Tokens Before",
+            "type": "integer"
+          }
+        },
+        "title": "GuardedContext",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Outcome": {
+        "description": "What the guard decided to do with a single chunk.",
+        "enum": [
+          "allowed",
+          "blocked",
+          "redacted"
+        ],
+        "title": "Outcome",
+        "type": "string"
+      },
+      "PolicyPreviewRequest": {
+        "description": "A draft policy (YAML text) to compare against the active one.",
+        "properties": {
+          "draft_policy": {
+            "description": "Draft policy as YAML text.",
+            "minLength": 1,
+            "title": "Draft Policy",
+            "type": "string"
+          },
+          "k": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "scenarios": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PreviewScenarioIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Identities x questions to replay; defaults to the demo scenario set.",
+            "title": "Scenarios"
+          }
+        },
+        "required": [
+          "draft_policy"
+        ],
+        "title": "PolicyPreviewRequest",
+        "type": "object"
+      },
+      "PolicyPreviewResponse": {
+        "description": "Per-scenario diffs plus totals per change kind.",
+        "properties": {
+          "active_policy_path": {
+            "title": "Active Policy Path",
+            "type": "string"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewScenarioResult"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "active_policy_path",
+          "k",
+          "summary",
+          "scenarios"
+        ],
+        "title": "PolicyPreviewResponse",
+        "type": "object"
+      },
+      "PreviewScenarioIn": {
+        "description": "One identity (a ``sub`` from data/users.yaml) asking one question.",
+        "properties": {
+          "query": {
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "sub": {
+            "minLength": 1,
+            "title": "Sub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "query"
+        ],
+        "title": "PreviewScenarioIn",
+        "type": "object"
+      },
+      "PreviewScenarioResult": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "sub": {
+            "title": "Sub",
+            "type": "string"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "tenant",
+          "role",
+          "groups",
+          "query",
+          "changed",
+          "sources"
+        ],
+        "title": "PreviewScenarioResult",
+        "type": "object"
+      },
+      "PreviewSource": {
+        "description": "One source and its outcome under each policy.",
+        "properties": {
+          "active": {
+            "enum": [
+              "allowed",
+              "redacted",
+              "blocked",
+              "not_retrieved"
+            ],
+            "title": "Active",
+            "type": "string"
+          },
+          "active_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Rules",
+            "type": "array"
+          },
+          "change": {
+            "enum": [
+              "unchanged",
+              "now_visible",
+              "now_masked",
+              "now_unmasked",
+              "now_withheld"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "draft": {
+            "enum": [
+              "allowed",
+              "redacted",
+              "blocked",
+              "not_retrieved"
+            ],
+            "title": "Draft",
+            "type": "string"
+          },
+          "draft_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Rules",
+            "type": "array"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "doc_id",
+          "tenant",
+          "classification",
+          "active",
+          "draft",
+          "active_rules",
+          "draft_rules",
+          "change"
+        ],
+        "title": "PreviewSource",
+        "type": "object"
+      },
+      "QueryRequest": {
+        "additionalProperties": false,
+        "description": "A RAG query: what is asked and how many chunks to retrieve.\n\nIdentity is NOT carried here - it is derived from the verified Bearer token\nat the HTTP boundary (ADR-015), never asserted by the client body.",
+        "properties": {
+          "k": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "query": {
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "QueryRequest",
+        "type": "object"
+      },
+      "QueryResponse": {
+        "additionalProperties": false,
+        "description": "The grounded answer plus the retrieval hits and the guard's verdict.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "guarded_context": {
+            "$ref": "#/components/schemas/GuardedContext"
+          },
+          "retrieved_chunks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "title": "Retrieved Chunks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "guarded_context"
+        ],
+        "title": "QueryResponse",
+        "type": "object"
+      },
+      "RetrievedChunk": {
+        "additionalProperties": false,
+        "description": "One retrieval hit returned to the caller: identity, text, fused score.",
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Metadata",
+            "type": "object"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doc_id",
+          "tenant",
+          "classification",
+          "text",
+          "score"
+        ],
+        "title": "RetrievedChunk",
+        "type": "object"
+      },
+      "RiskSignal": {
+        "additionalProperties": false,
+        "description": "An adversarial signal detected in a chunk, with a confidence weight.",
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RiskType"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "weight",
+          "evidence"
+        ],
+        "title": "RiskSignal",
+        "type": "object"
+      },
+      "RiskType": {
+        "description": "Adversarial signal categories a chunk may carry (filled from phase 3).",
+        "enum": [
+          "injection",
+          "role_override",
+          "exfiltration",
+          "hidden_text",
+          "tool_instruction"
+        ],
+        "title": "RiskType",
+        "type": "string"
+      },
+      "Span": {
+        "additionalProperties": false,
+        "description": "A half-open ``[start, end)`` character range of sensitive text.",
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "subtype": {
+            "title": "Subtype",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SpanType"
+          }
+        },
+        "required": [
+          "type",
+          "subtype",
+          "start",
+          "end"
+        ],
+        "title": "Span",
+        "type": "object"
+      },
+      "SpanType": {
+        "description": "Kind of sensitive span detected within a chunk's text.",
+        "enum": [
+          "pii",
+          "secret"
+        ],
+        "title": "SpanType",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Signed identity token (ADR-015 stub).",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "summary": "Policy-aware context firewall for production RAG.",
+    "title": "ContextGuard",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metrics",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/v1/dev/identities": {
+      "get": {
+        "description": "List the demo identities the dev minter can issue tokens for.",
+        "operationId": "list_identities_v1_dev_identities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DevIdentity"
+                  },
+                  "title": "Response List Identities V1 Dev Identities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Identities",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/v1/dev/model": {
+      "post": {
+        "description": "Switch the model used by the live query path (dev only).\n\nThe gateway resolves ``OLLAMA_CHAT_MODEL`` on every call, so writing the env\nvar here re-points the already-cached gateway without a restart.",
+        "operationId": "set_model_v1_dev_model_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevSetModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevSetModelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Model",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/v1/dev/models": {
+      "get": {
+        "description": "List the chat models installed in the local Ollama and the active one.",
+        "operationId": "list_models_v1_dev_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevModelsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Models",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/v1/dev/models/pull": {
+      "post": {
+        "description": "Download a model into the local Ollama (blocking, dev only).",
+        "operationId": "pull_model_v1_dev_models_pull_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevPullModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevPullModelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pull Model",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/v1/dev/token": {
+      "post": {
+        "description": "Mint a signed token for a demo identity (dev only).",
+        "operationId": "mint_token_v1_dev_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevTokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mint Token",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/v1/guard": {
+      "post": {
+        "description": "Adjudicate caller-supplied chunks against the policy - no model call.",
+        "operationId": "guard_scan_v1_guard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardedContext"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Guard Scan",
+        "tags": [
+          "guard"
+        ]
+      }
+    },
+    "/v1/policy/active": {
+      "get": {
+        "description": "Return the active policy YAML (dev/operator tooling).",
+        "operationId": "active_policy_v1_policy_active_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivePolicyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Active Policy",
+        "tags": [
+          "policy"
+        ]
+      }
+    },
+    "/v1/policy/preview": {
+      "post": {
+        "description": "Replay scenarios through the active and draft policies; no model call.",
+        "operationId": "preview_v1_policy_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "policy"
+        ]
+      }
+    },
+    "/v1/query": {
+      "post": {
+        "description": "Scope retrieval to what the caller may see, guard, prompt, and answer.\n\nPermissions are applied *before* top-k: the verified identity (tenant, role,\nresolved access groups) and the active policy become a\n:class:`RetrievalFilter` pushed into both the pgvector ``WHERE`` and the BM25\nhalf, so unauthorised chunks never take one of the ``k`` slots. The guard\nstill runs afterwards for redaction, injection, and combination rules. If the\npolicy cannot be loaded, authorization cannot be resolved and the request\nfails closed (503) instead of retrieving unscoped candidates.",
+        "operationId": "query_v1_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Query",
+        "tags": [
+          "query"
+        ]
+      }
+    }
+  }
+}

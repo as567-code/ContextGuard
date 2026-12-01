@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "description": "A RAG query: what is asked and how many chunks to retrieve.\n\nIdentity is NOT carried here - it is derived from the verified Bearer token\nat the HTTP boundary (ADR-015), never asserted by the client body.",
+  "properties": {
+    "k": {
+      "default": 5,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "K",
+      "type": "integer"
+    },
+    "query": {
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "query"
+  ],
+  "title": "QueryRequest",
+  "type": "object"
+}

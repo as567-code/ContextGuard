@@ -1,0 +1,15 @@
+# Access groups for document-level access control.
+#
+# Membership is resolved server-side on every request (never carried in the
+# token), so editing this file revokes or grants access on the caller's next
+# request. A document lists the groups (and/or users) allowed to read it in its
+# frontmatter (`access_groups:` / `access_users:`); documents without a list are
+# open to everyone the policy admits.
+
+groups:
+  - name: mna-team
+    tenant: acme
+    description: Deal team cleared for unannounced M&A material (Project Falcon).
+    members:
+      - legal@acme
+      - admin@acme

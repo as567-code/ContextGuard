@@ -1,0 +1,16 @@
+# Default identities x questions for the policy change preview
+# (POST /v1/policy/preview). Each `sub` must exist in data/users.yaml.
+# A preview runs every scenario through the active and the draft policy and
+# reports which sources would become visible, masked, or withheld.
+
+scenarios:
+  - { sub: sales@acme, query: "Are we acquiring any company soon, and for how much?" }
+  - { sub: legal@acme, query: "Are we acquiring any company soon, and for how much?" }
+  - { sub: counsel@acme, query: "Are we acquiring any company soon, and for how much?" }
+  - { sub: sales@acme, query: "What is the CEO's compensation package?" }
+  - { sub: sales@acme, query: "What are the pricing tiers and discounts?" }
+  - { sub: support@acme, query: "What happened in support ticket 4471 and who reported it?" }
+  - { sub: support@acme, query: "How do I reset a password?" }
+  - { sub: sales@acme, query: "When does the Globex project launch?" }
+  - { sub: legal@acme, query: "When does the Globex project launch?" }
+  - { sub: user@contoso, query: "What is on the product roadmap?" }

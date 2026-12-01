@@ -1,0 +1,104 @@
+// Design tokens. Every colour, radius and spacing value the dashboard uses is a
+// CSS custom property defined in main.scss (light + dark themes, comfortable +
+// compact density). SCSS names below are thin aliases so components write
+// `$surface` instead of `var(--cg-surface)`; switching theme or density is a
+// matter of flipping `data-theme` / `data-density` on <html>, no rebuild.
+
+// --- Colour ---------------------------------------------------------------
+$bg: var(--cg-bg);
+$surface: var(--cg-surface);
+$surface-2: var(--cg-surface-2);
+$sunken: var(--cg-sunken);
+$border: var(--cg-border);
+$border-strong: var(--cg-border-strong);
+$text: var(--cg-text);
+$text-2: var(--cg-text-2);
+$text-3: var(--cg-text-3);
+$accent: var(--cg-accent);
+$accent-strong: var(--cg-accent-strong);
+$accent-soft: var(--cg-accent-soft);
+$on-accent: var(--cg-on-accent);
+$allowed: var(--cg-allowed);
+$redacted: var(--cg-redacted);
+$blocked: var(--cg-blocked);
+
+$rail: var(--cg-rail);
+$rail-text: var(--cg-rail-text);
+$rail-muted: var(--cg-rail-muted);
+$rail-hover: var(--cg-rail-hover);
+$rail-active: var(--cg-rail-active);
+
+$shadow-sm: var(--cg-shadow-sm);
+$shadow-md: var(--cg-shadow-md);
+$shadow-lg: var(--cg-shadow-lg);
+
+// Legacy aliases (pre-redesign names) so nothing silently loses its colour.
+$bg-elev: $surface;
+$bg-elev-2: $surface-2;
+$text-dim: $text-2;
+$accent-dim: $accent-strong;
+
+// --- Shape, space, type ---------------------------------------------------
+$radius-sm: 6px;
+$radius: 10px;
+$radius-lg: 14px;
+$radius-pill: 999px;
+
+$gap: var(--cg-gap);
+$pad: var(--cg-pad);
+
+$sans:
+  "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto,
+  "Helvetica Neue", Arial, sans-serif;
+$display:
+  "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto,
+  sans-serif;
+$mono: "Cascadia Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+// --- Helpers --------------------------------------------------------------
+
+/// A translucent version of a token colour (works with CSS variables).
+@function tint($color, $amount) {
+  @return color-mix(in srgb, #{$color} #{$amount}, transparent);
+}
+
+@mixin surface {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+}
+
+@mixin eyebrow {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $text-3;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Kept for any component still using the pre-redesign mixins.
+@mixin card {
+  @include surface;
+  padding: $pad;
+}
+
+@mixin tag($fg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: $radius-pill;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  background: tint($fg, 14%);
+  color: $fg;
+  white-space: nowrap;
+}
