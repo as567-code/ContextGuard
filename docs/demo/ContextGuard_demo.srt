@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:07,470
+ContextGuard: a permission-aware RAG console. Every answer is built only from documents the asker is allowed to see.
+
+2
+00:00:07,470 --> 00:00:12,700
+Step 1: choose who is asking. We select sales@acme (role sales, tenant acme).
+
+3
+00:00:12,700 --> 00:00:20,760
+Step 2: generate a signed token (JWT). The API trusts only this token, never the request body. The panel now says 'token set'.
+
+4
+00:00:20,760 --> 00:00:26,105
+Step 3: choose top-k, the number of sources retrieval may return. We set k = 5.
+
+5
+00:00:26,105 --> 00:00:30,926
+Step 4: give the input. We ask: 'When does the Globex project launch?'
+
+6
+00:00:30,926 --> 00:00:38,399
+Identity and policy become a filter inside the vector and keyword search, so forbidden chunks never enter the top-k.
+
+7
+00:00:38,399 --> 00:00:46,621
+The guard re-checks each chunk (PII, secrets, injection, access lists, cross-document rules); only safe text reaches llama3.2:3b.
+
+8
+00:00:46,621 --> 00:00:54,384
+Output: "I don't know..." with 4 sources allowed and 1 blocked. Correct: the one source with the launch date was withheld.
+
+9
+00:00:54,384 --> 00:01:02,901
+Why? The calendar ('Kestrel goes live July 8') and the partner brief ('Kestrel is the Globex launch') are each fine for sales alone...
+
+10
+00:01:02,901 --> 00:01:10,143
+...but together they reveal an unannounced partner launch date, so a cross-document rule withholds the calendar.
+
+11
+00:01:10,143 --> 00:01:19,608
+'Inspect sources': the Kestrel calendar is blocked by rule 'no-partner-launch-date' and was never sent to the model.
+
+12
+00:01:19,608 --> 00:01:24,903
+Next, a different identity: support@acme. We select it and generate its token.
+
+13
+00:01:24,903 --> 00:01:30,593
+We ask 'How do I reset my password?'. One retrieved article hides a prompt injection.
+
+14
+00:01:30,593 --> 00:01:38,587
+Retrieval finds the clean wiki page and the poisoned article; the guard scores both for injection before the model sees them.
+
+15
+00:01:38,587 --> 00:01:47,167
+Output: a normal answer from the clean wiki page. The poisoned article was retrieved but blocked by 'block-injection'.
+
+16
+00:01:47,167 --> 00:01:52,447
+Evidence: every query is recorded as an auditable run. We open the Globex run.
+
+17
+00:01:52,447 --> 00:02:01,014
+The decision flow shows each stage: retrieved, filtered by policy, redacted or blocked, and finally sent to the model.
+
+18
+00:02:01,014 --> 00:02:09,760
+'What reached the model' strikes out withheld lines; 'Enforced decisions' names the rule and the partner chunk. No raw secrets are stored.
+
+19
+00:02:09,760 --> 00:02:16,723
+Policy: the YAML rulebook. Prioritized allow, deny and redact rules, plus cross-document combination rules.
+
+20
+00:02:16,723 --> 00:02:22,297
+We draft a change that removes 'sales-no-confidential' and click 'Preview changes'.
+
+21
+00:02:22,297 --> 00:02:32,251
+The preview replays 10 demo questions under both policies: 4 sources would become visible and 2 withheld, caught before anything is published.
+
+22
+00:02:32,251 --> 00:02:40,622
+Reports: the red-team run of adversarial prompts and poisoned documents. All 6 attack cases are contained.
+
+23
+00:02:40,622 --> 00:02:48,566
+The benchmark compares the policy off and on: the leak rate drops from 100% to 0%, with 0% false positives.
+
+24
+00:02:48,566 --> 00:02:58,177
+Summary: permissions are applied inside retrieval before top-k, every chunk is re-checked by the guard, and every decision is auditable.
