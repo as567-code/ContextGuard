@@ -451,7 +451,9 @@ function timeAgo(iso: string): string {
   }
 }
 
-@media (max-width: 1280px) {
+// Side by side only on very wide screens: the decisions table needs room for
+// long chunk ids and rule names, so below 1600px both panels go full width.
+@media (max-width: 1600px) {
   .detail__grid {
     grid-template-columns: minmax(0, 1fr);
   }
